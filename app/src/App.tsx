@@ -4,11 +4,10 @@ import Map, {
   ScaleControl,
   Source,
   type LayerProps,
-} from 'react-map-gl'
-import 'mapbox-gl/dist/mapbox-gl.css'
+} from '@vis.gl/react-maplibre'
+import maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import './App.css'
-
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 
 const initialViewState = {
   longitude: 6.865,
@@ -34,13 +33,18 @@ const trailsLayer: LayerProps = {
   id: 'hiking-trails',
   type: 'line',
   source: 'trails',
-  'source-layer': 'road',
-  minzoom: 10,
-  filter: ['in', ['get', 'class'], 'path', 'track'],
+  'source-layer': 'transportation',
+  minzoom: 9,
+  filter: ['in', ['get', 'class'], 'path', 'track', 'footway'],
+  layout: {
+    'line-cap': 'round',
+    'line-join': 'round',
+  },
   paint: {
     'line-color': '#f59e0b',
     'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 14, 3.2],
     'line-opacity': 0.9,
+    'line-dasharray': [1.2, 0.8],
   },
 }
 
@@ -48,22 +52,29 @@ function App() {
   return (
     <div className="app">
       <Map
-        mapboxAccessToken={MAPBOX_TOKEN}
-        mapStyle="mapbox://styles/mapbox/outdoors-v12"
+        mapLib={maplibregl}
+        mapStyle="https://demotiles.maplibre.org/style.json"
         initialViewState={initialViewState}
         terrain={{ source: 'dem', exaggeration: 1.35 }}
-        fog={{}}
       >
         <Source
           id="dem"
           type="raster-dem"
-          url="mapbox://mapbox.mapbox-terrain-dem-v1"
-          tileSize={512}
+          tiles={[
+            'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+          ]}
+          tileSize={256}
           maxzoom={14}
+          attribution="Mapzen Terrain Tiles"
+          encoding="terrarium"
         />
         <Layer {...hillshadeLayer} />
 
-        <Source id="trails" type="vector" url="mapbox://mapbox.mapbox-streets-v8" />
+        <Source
+          id="trails"
+          type="vector"
+          url="https://demotiles.maplibre.org/tiles/tiles.json"
+        />
         <Layer {...trailsLayer} />
 
         <NavigationControl position="top-right" />
@@ -73,8 +84,8 @@ function App() {
       <div className="map-overlay">
         <h1>Mont Blanc Massif</h1>
         <p>
-          Outdoor trails are highlighted in amber, while the hillshade layer
-          reveals the alpine relief around Chamonix.
+          Open hiking routes are highlighted in amber, while hillshade and 3D
+          terrain reveal the alpine relief around Chamonix.
         </p>
         <div className="legend">
           <span className="legend-swatch" />
